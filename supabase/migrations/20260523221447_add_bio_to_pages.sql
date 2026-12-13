@@ -1,2 +1,2 @@
 -- Add bio column to pages table
-ALTER TABLE pages ADD COLUMN bio TEXT;
+ALTER TABLE public.pages ADD COLUMN IF NOT EXISTS bio TEXT;

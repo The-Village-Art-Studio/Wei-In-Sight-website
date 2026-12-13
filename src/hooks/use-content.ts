@@ -84,7 +84,7 @@ export function useContent(sectionId: string, slug: string) {
           const staticAboutText = staticContent?.blocks?.find(b => b.type === 'text')?.content || '';
           blocks.push({
             type: 'text',
-            content: pageData.bio || staticAboutText
+            content: pageData.bio?.trim() ? pageData.bio : staticAboutText
           });
         }
         // For now, if there's flat gallery data, add it as a block

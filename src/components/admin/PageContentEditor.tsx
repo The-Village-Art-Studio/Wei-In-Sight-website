@@ -3,13 +3,13 @@
 import { useState, useEffect } from 'react';
 import { supabase, deleteFileFromStorage } from '@/lib/supabase';
 import { Section, SubMenu } from '@/lib/constants';
-import { Loader2, Save, CheckCircle, Crop } from 'lucide-react';
+import { MOCK_CONTENT } from '@/lib/mockContent';
+import { Loader2, Save, CheckCircle, Crop, AlertTriangle } from 'lucide-react';
 import AlbumManager from './AlbumManager';
 import FlatGalleryManager from './FlatGalleryManager';
 import BuyArtManager from './BuyArtManager';
 import SupabaseUploader from './SupabaseUploader';
 import ImageCropper from './ImageCropper';
-import { Area } from 'react-easy-crop';
 
 interface PageMeta {
   id: string;
@@ -36,11 +36,26 @@ interface Props {
   submenu: SubMenu;
 }
 
+const getStaticBio = (sectionId: string, slug: string): string => {
+  if (slug !== ABOUT_PAGE) return '';
+  const staticPage = MOCK_CONTENT[`${sectionId}/${slug}`];
+  return staticPage?.blocks?.find((b) => b.type === 'text')?.content ?? '';
+};
+
+const isMissingBioColumnError = (err: { code?: string; message?: string } | null): boolean =>
+  Boolean(err && (err.code === 'PGRST204' || err.message?.toLowerCase().includes('bio')));
+
 export default function PageContentEditor({ section, submenu }: Props) {
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
+  const [hasBioColumn, setHasBioColumn] = useState(true);
+  const [bioSyncedFromFallback, setBioSyncedFromFallback] = useState(false);
+  const [savedImageUrl, setSavedImageUrl] = useState('');
+  const [unsavedUploadedUrl, setUnsavedUploadedUrl] = useState<string | null>(null);
   const [showCropper, setShowCropper] = useState(false);
   const accent = section.editorial.accentColor ?? '#ff69b4';
   const isAlbum = ALBUM_PAGES.includes(submenu.id);
@@ -51,44 +66,97 @@ export default function PageContentEditor({ section, submenu }: Props) {
   const skipMeta = SKIP_META_PAGES.includes(submenu.id);
 
   useEffect(() => {
-    fetchMeta();
-  }, [submenu.id]);
+    let cancelled = false;
 
-  const fetchMeta = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('pages')
-      .select('*')
-      .eq('section_key', section.id)
-      .eq('slug', submenu.id);
-    
-    if (error) {
-      console.error('[PageContentEditor] fetchMeta error:', error);
-    }
-    if (data && data.length > 0) {
-      setMeta(data[0]);
-    } else {
-      setMeta(null);
-    }
-    setLoading(false);
-  };
+    const loadMeta = async () => {
+      const { data, error } = await supabase
+        .from('pages')
+        .select('*')
+        .eq('section_key', section.id)
+        .eq('slug', submenu.id);
+
+      if (cancelled) return;
+
+      setSaveError(null);
+      setSaveWarning(null);
+
+      if (error) {
+        console.error('[PageContentEditor] fetchMeta error:', error);
+        setSaveError(`Failed to load page metadata: ${error.message}`);
+      }
+      if (data && data.length > 0) {
+        const row = data[0] as PageMeta;
+        const columnExists = Object.prototype.hasOwnProperty.call(row, 'bio');
+        setHasBioColumn(columnExists);
+        setSavedImageUrl(row.hero_image_url ?? '');
+        setUnsavedUploadedUrl(null);
+
+        if (isAbout && (!row.bio || !row.bio.trim())) {
+          const fallbackBio = getStaticBio(section.id, submenu.id);
+          setBioSyncedFromFallback(Boolean(fallbackBio));
+          setMeta({ ...row, bio: fallbackBio });
+        } else {
+          setBioSyncedFromFallback(false);
+          setMeta(row);
+        }
+      } else {
+        setMeta(null);
+        setSavedImageUrl('');
+        setUnsavedUploadedUrl(null);
+        setBioSyncedFromFallback(false);
+      }
+      setLoading(false);
+    };
+
+    loadMeta();
+    return () => {
+      cancelled = true;
+    };
+  }, [section.id, submenu.id, isAbout]);
 
   const handleInitializePage = async () => {
     setSaving(true);
-    const { data, error } = await supabase.from('pages').insert({
+    setSaveError(null);
+    setSaveWarning(null);
+
+    const staticBio = getStaticBio(section.id, submenu.id);
+    const baseInsert = {
       section_key: section.id,
       slug: submenu.id,
       title: submenu.label,
       subtitle: '',
       hero_image_url: '',
-      bio: '',
-    }).select('*').single();
+    };
+
+    let { data, error } = await supabase
+      .from('pages')
+      .insert(isAbout ? { ...baseInsert, bio: staticBio } : baseInsert)
+      .select('*')
+      .single();
+
+    if (error && isAbout && isMissingBioColumnError(error)) {
+      setHasBioColumn(false);
+      const retry = await supabase
+        .from('pages')
+        .insert(baseInsert)
+        .select('*')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       console.error('[PageContentEditor] handleInitializePage error:', error);
+      setSaveError(`Failed to initialize page: ${error.message}`);
     }
     if (data) {
-      setMeta(data);
+      const row = data as PageMeta;
+      const columnExists = Object.prototype.hasOwnProperty.call(row, 'bio');
+      setHasBioColumn(columnExists);
+      setSavedImageUrl(row.hero_image_url ?? '');
+      setUnsavedUploadedUrl(null);
+      setMeta(isAbout && !row.bio ? { ...row, bio: staticBio } : row);
+      setBioSyncedFromFallback(isAbout && !columnExists && Boolean(staticBio));
     }
     setSaving(false);
   };
@@ -96,25 +164,82 @@ export default function PageContentEditor({ section, submenu }: Props) {
   const handleSaveMeta = async () => {
     if (!meta) return;
     setSaving(true);
-    await supabase.from('pages').update({
+    setSaveError(null);
+    setSaveWarning(null);
+    setSaved(false);
+
+    const basePayload = {
       title: meta.title,
       subtitle: meta.subtitle,
       hero_image_url: meta.hero_image_url,
-      bio: meta.bio ?? '',
-    }).eq('id', meta.id);
+    };
+
+    const includeBio = isAbout && hasBioColumn;
+    let payload: Record<string, string> = includeBio
+      ? { ...basePayload, bio: meta.bio ?? '' }
+      : basePayload;
+
+    let { data, error } = await supabase
+      .from('pages')
+      .update(payload)
+      .eq('id', meta.id)
+      .select('*');
+
+    let bioSkippedDueToMissingColumn = isAbout && !hasBioColumn;
+
+    if (error && includeBio && isMissingBioColumnError(error)) {
+      console.warn('[PageContentEditor] bio column missing in database, retrying without bio:', error);
+      setHasBioColumn(false);
+      bioSkippedDueToMissingColumn = true;
+      payload = basePayload;
+      const retry = await supabase
+        .from('pages')
+        .update(payload)
+        .eq('id', meta.id)
+        .select('*');
+      data = retry.data;
+      error = retry.error;
+    }
+
+    if (error) {
+      console.error('[PageContentEditor] handleSaveMeta error:', error);
+      setSaveError(`Failed to save changes: ${error.message}`);
+      setSaving(false);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      setSaveError('No changes were written to the database. Please refresh and confirm you are signed in as an admin.');
+      setSaving(false);
+      return;
+    }
+
+    // Only delete the previously persisted image from storage after the DB update succeeds
+    if (savedImageUrl && savedImageUrl !== meta.hero_image_url) {
+      deleteFileFromStorage(savedImageUrl);
+    }
+    setSavedImageUrl(meta.hero_image_url ?? '');
+    setUnsavedUploadedUrl(null);
+
+    if (bioSkippedDueToMissingColumn) {
+      setSaveWarning(
+        "Photo, title, and subtitle were saved, but the 'bio' column does not exist on the Supabase 'pages' table yet. Apply the database migration to save Biography edits."
+      );
+    } else if (isAbout) {
+      setBioSyncedFromFallback(false);
+    }
+
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const handleCropComplete = (croppedArea: Area) => {
-    // Store crop data as query params on the URL for server-side processing
-    if (meta) {
-      const baseUrl = meta.hero_image_url.split('?')[0];
-      const cropParams = `?crop=${croppedArea.x},${croppedArea.y},${croppedArea.width},${croppedArea.height}`;
-      setMeta({ ...meta, hero_image_url: baseUrl + cropParams });
+  const handleImageUploaded = (url: string) => {
+    if (unsavedUploadedUrl && unsavedUploadedUrl !== savedImageUrl) {
+      deleteFileFromStorage(unsavedUploadedUrl);
     }
-    setShowCropper(false);
+    setUnsavedUploadedUrl(url);
+    setMeta((prev) => (prev ? { ...prev, hero_image_url: url } : prev));
   };
 
   if (loading) {
@@ -183,13 +308,40 @@ export default function PageContentEditor({ section, submenu }: Props) {
               onChange={v => setMeta({ ...meta, hero_image_url: v })}
             />
             {isAbout && (
-              <FieldInput
-                label="Biography (Bio)"
-                value={meta.bio ?? ''}
-                onChange={v => setMeta({ ...meta, bio: v })}
-                multiline
-                placeholder="Enter the artist biography..."
-              />
+              <div>
+                <FieldInput
+                  label="Biography (Bio)"
+                  value={meta.bio ?? ''}
+                  onChange={v => setMeta({ ...meta, bio: v })}
+                  multiline
+                  rows={10}
+                  placeholder="Enter the artist biography..."
+                />
+                {!hasBioColumn && (
+                  <div style={{
+                    marginTop: '6px',
+                    fontSize: '11px',
+                    color: '#fbbf24',
+                    fontFamily: 'var(--font-inter)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}>
+                    <AlertTriangle size={12} />
+                    Database column <code style={{ opacity: 0.9 }}>pages.bio</code> is missing. Run the Supabase migration so bio edits persist.
+                  </div>
+                )}
+                {hasBioColumn && bioSyncedFromFallback && (
+                  <div style={{
+                    marginTop: '6px',
+                    fontSize: '11px',
+                    color: 'rgba(255,255,255,0.45)',
+                    fontFamily: 'var(--font-inter)',
+                  }}>
+                    Pre-filled with the current website biography. Click Save Changes to store it in the CMS database.
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Image Preview + Buttons */}
@@ -228,10 +380,7 @@ export default function PageContentEditor({ section, submenu }: Props) {
                   <SupabaseUploader 
                     accent={accent} 
                     buttonText="Upload New Image" 
-                    onUpload={(url) => {
-                      if (meta.hero_image_url) deleteFileFromStorage(meta.hero_image_url);
-                      setMeta({ ...meta, hero_image_url: url });
-                    }} 
+                    onUpload={handleImageUploaded} 
                   />
                   
                   <button onClick={() => setShowCropper(true)} style={{
@@ -258,11 +407,44 @@ export default function PageContentEditor({ section, submenu }: Props) {
                 <SupabaseUploader 
                   accent={accent} 
                   buttonText="Upload Image" 
-                  onUpload={(url) => {
-                    if (meta.hero_image_url) deleteFileFromStorage(meta.hero_image_url);
-                    setMeta({ ...meta, hero_image_url: url });
-                  }} 
+                  onUpload={handleImageUploaded} 
                 />
+              </div>
+            )}
+
+            {saveError && (
+              <div style={{
+                padding: '10px 14px',
+                borderRadius: '8px',
+                background: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.35)',
+                color: '#fca5a5',
+                fontSize: '12px',
+                fontFamily: 'var(--font-inter)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}>
+                <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                <span>{saveError}</span>
+              </div>
+            )}
+
+            {saveWarning && (
+              <div style={{
+                padding: '10px 14px',
+                borderRadius: '8px',
+                background: 'rgba(251,191,36,0.08)',
+                border: '1px solid rgba(251,191,36,0.35)',
+                color: '#fde68a',
+                fontSize: '12px',
+                fontFamily: 'var(--font-inter)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}>
+                <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                <span>{saveWarning}</span>
               </div>
             )}
 
@@ -344,8 +526,8 @@ export function SectionCard({ title, accent, children, style }: {
   );
 }
 
-export function FieldInput({ label, value, onChange, placeholder, multiline }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean;
+export function FieldInput({ label, value, onChange, placeholder, multiline, rows = 4 }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; rows?: number;
 }) {
   const shared: React.CSSProperties = {
     width: '100%',
@@ -366,7 +548,7 @@ export function FieldInput({ label, value, onChange, placeholder, multiline }: {
         {label}
       </label>
       {multiline ? (
-        <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={4} style={shared}
+        <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} style={shared}
           onFocus={e => { e.target.style.borderColor = 'rgba(255,105,180,0.4)'; }}
           onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; }}
         />

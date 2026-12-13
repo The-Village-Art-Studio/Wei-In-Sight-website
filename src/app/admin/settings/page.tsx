@@ -161,19 +161,43 @@ export default function SettingsPage() {
     if (!window.confirm("Are you sure you want to seed the database? This will overwrite existing mock content folders.")) return;
     setSeeding(true);
     try {
-      for (const [sectionSlug, content] of Object.entries(MOCK_CONTENT)) {
+      for (const [, content] of Object.entries(MOCK_CONTENT)) {
         // 1. Upsert Page
-        const { data: page, error: pageError } = await supabase
+        const profilePhotoUrl = content.blocks.find(b => b.type === 'profile-photo')?.url || null;
+        const aboutBio = content.slug === 'about'
+          ? content.blocks.find(b => b.type === 'text')?.content || null
+          : null;
+
+        const basePagePayload = {
+          section_key: content.sectionId,
+          slug: content.slug,
+          title: content.title,
+          subtitle: content.subtitle || null,
+          hero_image_url: content.heroImage || profilePhotoUrl || null,
+        };
+
+        let { data: page, error: pageError } = await supabase
           .from('pages')
-          .upsert({
-            section_key: content.sectionId,
-            slug: content.slug,
-            title: content.title,
-            subtitle: content.subtitle || null,
-            hero_image_url: content.heroImage || null,
-          }, { onConflict: 'section_key,slug' })
+          .upsert(
+            aboutBio !== null ? { ...basePagePayload, bio: aboutBio } : basePagePayload,
+            { onConflict: 'section_key,slug' }
+          )
           .select()
           .single();
+
+        if (
+          pageError &&
+          aboutBio !== null &&
+          (pageError.code === 'PGRST204' || pageError.message?.toLowerCase().includes('bio'))
+        ) {
+          const retry = await supabase
+            .from('pages')
+            .upsert(basePagePayload, { onConflict: 'section_key,slug' })
+            .select()
+            .single();
+          page = retry.data;
+          pageError = retry.error;
+        }
 
         if (pageError || !page) continue;
 
