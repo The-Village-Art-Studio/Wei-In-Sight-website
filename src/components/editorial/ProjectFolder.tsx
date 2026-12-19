@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface ProjectFolderProps {
   id: string;
@@ -48,7 +49,14 @@ export default function ProjectFolder({ id, title, description, images, href, in
                     transform: `translateY(${i * 8}px) rotate(${(i - 1) * 2}deg)`,
                   }}
                 >
-                  <img src={img} alt="" className="stack-image" />
+                  <Image
+                    src={img}
+                    alt={`${title} — artwork preview ${i + 1} by Jacky Ho (Wei In Sight)`}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 380px"
+                    className="stack-image"
+                    style={{ objectFit: 'cover' }}
+                  />
                   <div className="image-overlay" />
                 </motion.div>
               ))}

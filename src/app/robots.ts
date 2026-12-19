@@ -1,24 +1,38 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/seo';
 
 /**
- * Generates robots.txt for search engine crawlers.
- * Next.js serves this at /robots.txt automatically.
- *
- * - Allows all crawlers on public pages
- * - Blocks /admin routes from indexing
- * - Points crawlers to the sitemap
- * - Explicitly allows AI/LLM crawlers (Googlebot, GPTBot, ClaudeBot, etc.)
+ * Generates /robots.txt for search engines and AI/LLM crawlers.
+ * Explicitly permits major search & generative AI crawlers on all public routes
+ * while keeping /admin/ and /api/ private.
  */
 export default function robots(): MetadataRoute.Robots {
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://weiinsight.com';
+  const disallow = ['/admin/', '/api/'];
+
+  const aiCrawlers = [
+    'OAI-SearchBot',
+    'GPTBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'anthropic-ai',
+    'PerplexityBot',
+    'Google-Extended',
+    'Applebot-Extended',
+  ];
 
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/'],
+        disallow,
       },
+      ...aiCrawlers.map((userAgent) => ({
+        userAgent,
+        allow: '/',
+        disallow,
+      })),
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,

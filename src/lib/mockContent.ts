@@ -27,8 +27,10 @@ export interface GalleryItem {
 
 export interface Album {
   id: string;
+  slug?: string;
   title: string;
   description?: string;
+  updatedAt?: string;
   coverImages: string[];
   items: GalleryItem[];
 }
@@ -371,8 +373,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Syllables of Light',
             year: '2024',
             medium: 'Ink on Vellum',
-            description: 'Original manuscript page.',
-            link: 'https://jackyho.com/poems/syllables'
+            description: 'Original manuscript page.'
           },
           {
             id: 'p-2',
@@ -380,8 +381,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Nocturne III',
             year: '2024',
             medium: 'Typewritten',
-            description: 'Captured during the midnight watch.',
-            link: 'https://jackyho.com/poems/nocturne'
+            description: 'Captured during the midnight watch.'
           },
           {
             id: 'p-3',
@@ -389,8 +389,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'The Void',
             year: '2023',
             medium: 'Digital',
-            description: 'Minimalist layout study.',
-            link: 'https://jackyho.com/poems/void'
+            description: 'Minimalist layout study.'
           },
           {
             id: 'p-4',
@@ -398,8 +397,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Transience',
             year: '2025',
             medium: 'Journal Entry',
-            description: 'A study on fading ink.',
-            link: 'https://jackyho.com/poems/transience'
+            description: 'A study on fading ink.'
           }
         ]
       }
@@ -652,8 +650,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'The Atlas Architecture',
             year: '2025',
             medium: 'Concept Art',
-            description: 'Visualizing the floating archives.',
-            link: 'https://jackyho.com/novels/atlas'
+            description: 'Visualizing the floating archives.'
           },
           {
             id: 'd-2',
@@ -661,8 +658,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Mountain Pass',
             year: '2024',
             medium: 'Digital Matte Painting',
-            description: 'The journey to the North Spires.',
-            link: 'https://jackyho.com/novels/mountain'
+            description: 'The journey to the North Spires.'
           },
           {
             id: 'd-3',
@@ -670,8 +666,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Codex Wei',
             year: '2024',
             medium: 'Prop Study',
-            description: 'The forbidden book of shadows.',
-            link: 'https://jackyho.com/novels/codex'
+            description: 'The forbidden book of shadows.'
           },
           {
             id: 'd-4',
@@ -679,8 +674,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Void Station',
             year: '2025',
             medium: 'Cinematic Render',
-            description: 'The point where dreams converge.',
-            link: 'https://jackyho.com/novels/void'
+            description: 'The point where dreams converge.'
           }
         ]
       }
@@ -865,8 +859,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'The Crossing',
             year: '2023',
             medium: 'Photography',
-            description: 'Leaving the familiar behind.',
-            link: 'https://jackyho.com/journey/crossing'
+            description: 'Leaving the familiar behind.'
           },
           {
             id: 'j-2',
@@ -874,8 +867,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Quiet Peak',
             year: '2024',
             medium: 'Digital Study',
-            description: 'The height of creative isolation.',
-            link: 'https://jackyho.com/journey/peak'
+            description: 'The height of creative isolation.'
           },
           {
             id: 'j-3',
@@ -883,8 +875,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Deep Woods',
             year: '2024',
             medium: 'Concept Art',
-            description: 'Losing one\'s way to find the path.',
-            link: 'https://jackyho.com/journey/woods'
+            description: 'Losing one\'s way to find the path.'
           },
           {
             id: 'j-4',
@@ -892,8 +883,7 @@ export const MOCK_CONTENT: Record<string, DeepContent> = {
             title: 'Return',
             year: '2025',
             medium: 'Photography',
-            description: 'Carrying the world back with you.',
-            link: 'https://jackyho.com/journey/return'
+            description: 'Carrying the world back with you.'
           }
         ]
       }

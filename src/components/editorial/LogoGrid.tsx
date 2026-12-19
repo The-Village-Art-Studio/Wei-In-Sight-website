@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { track } from '@vercel/analytics';
 import { formatExternalLink } from '@/lib/utils';
 
 interface LogoItem {
@@ -61,7 +62,18 @@ export default function LogoGrid({ items, columns = 3 }: LogoGridProps) {
             className={`logo-item ${item.link ? 'clickable' : ''}`}
           >
             {item.link ? (
-              <a href={formatExternalLink(item.link)} target="_blank" rel="noopener noreferrer" className="logo-link">
+              <a
+                href={formatExternalLink(item.link)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="logo-link"
+                onClick={() =>
+                  track('outbound_channel_click', {
+                    channel: item.title,
+                    href: item.link || '',
+                  })
+                }
+              >
                 {content}
               </a>
             ) : (

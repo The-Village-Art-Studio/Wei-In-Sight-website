@@ -1,171 +1,70 @@
-'use client';
-
-import { useParams, notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { NAV_SECTIONS } from '@/lib/constants';
-import { motion } from 'framer-motion';
-import SectionHero from '@/components/editorial/SectionHero';
-import Link from 'next/link';
+import SectionPageClient from '@/components/editorial/SectionPageClient';
+import JsonLd from '@/components/shared/JsonLd';
+import { buildSectionJsonLd, SECTION_SEO, SITE_URL } from '@/lib/seo';
 
-export default function SectionPage() {
-  const { section: sectionId } = useParams();
-  const section = NAV_SECTIONS.find(s => s.id === sectionId);
+type Props = {
+  params: Promise<{ section: string }>;
+};
+
+export function generateStaticParams() {
+  return NAV_SECTIONS.map((section) => ({ section: section.id }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { section: sectionId } = await params;
+  const section = NAV_SECTIONS.find((s) => s.id === sectionId);
+  if (!section) return {};
+
+  const override = SECTION_SEO[section.id];
+  const title = override?.title || `${section.label} — ${section.poeticLabel}`;
+  const description = override?.description || section.description;
+  const url = `${SITE_URL}${section.href}`;
+
+  return {
+    title,
+    description,
+    keywords: override?.keywords,
+    alternates: {
+      canonical: section.href,
+    },
+    openGraph: {
+      url,
+      title: `${title} | WEI IN SIGHT`,
+      description,
+      type: 'website',
+      images: [
+        {
+          url: `${SITE_URL}/opengraph-image`,
+          width: 1200,
+          height: 630,
+          alt: `${title} | WEI IN SIGHT`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | WEI IN SIGHT`,
+      description,
+      images: [`${SITE_URL}/twitter-image`],
+    },
+  };
+}
+
+export default async function SectionPage({ params }: Props) {
+  const { section: sectionId } = await params;
+  const section = NAV_SECTIONS.find((s) => s.id === sectionId);
 
   if (!section) {
     notFound();
   }
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className={`section-page mood-${section.id}`}
-    >
-      <SectionHero section={section} />
-
-      <div className="section-content">
-        <div className="editorial-intro">
-          <p className="text-large">
-            {section.description}
-          </p>
-        </div>
-
-        <div className="section-navigator">
-          <h3 className="nav-title text-xs">Deep Destinations</h3>
-          <div className="sub-nav-grid">
-            {section.submenus.map((sub, index) => (
-              <Link key={sub.id} href={sub.href} className="sub-nav-link">
-                <motion.div 
-                  initial={{ opacity: 0, x: -10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  whileHover="hover"
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="sub-nav-item"
-                >
-                  <motion.span 
-                    className="index"
-                    variants={{
-                      hover: { 
-                        color: section.editorial.accentColor || '#ff69b4', 
-                        opacity: 1, 
-                        scale: 1.2,
-                        textShadow: `0 0 10px ${section.editorial.accentColor || '#ff69b4'}`,
-                        transition: { duration: 0.3 }
-                      }
-                    }}
-                  >
-                    0{index + 1}
-                  </motion.span>
-                  <motion.span 
-                    className="label text-base"
-                    variants={{
-                      hover: { 
-                        color: '#ffffff', 
-                        x: 10,
-                        textShadow: `0 0 15px #fff, 0 0 30px ${section.editorial.accentColor || '#ff69b4'}, 0 0 50px ${section.editorial.accentColor || '#ff69b4'}`,
-                        transition: { duration: 0.3 }
-                      }
-                    }}
-                  >
-                    {sub.label}
-                  </motion.span>
-                  <motion.span 
-                    className="arrow"
-                    variants={{
-                      hover: { 
-                        opacity: 1, 
-                        x: 15, 
-                        color: section.editorial.accentColor || '#ff69b4',
-                        textShadow: `0 0 10px ${section.editorial.accentColor || '#ff69b4'}`,
-                        transition: { duration: 0.3 }
-                      }
-                    }}
-                  >
-                    →
-                  </motion.span>
-                </motion.div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <style jsx>{`
-        .section-page {
-          /* Layout managed globally in globals.css */
-        }
-        .editorial-intro {
-          margin-bottom: var(--spacing-xl);
-          max-width: 600px;
-          opacity: 0.8;
-          line-height: 1.6;
-        }
-        .section-navigator {
-          margin-top: var(--spacing-l);
-          margin-bottom: var(--spacing-xl);
-          padding-top: 0;
-        }
-        .nav-title {
-          margin-bottom: var(--spacing-m);
-          opacity: 0.4;
-          letter-spacing: 0.2em;
-        }
-        .sub-nav-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-          gap: var(--spacing-s);
-        }
-        .sub-nav-item {
-          padding: 12px 10px;
-          background: transparent;
-          border: none;
-          display: flex;
-          align-items: center;
-          gap: 24px;
-          transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-          cursor: pointer;
-          position: relative;
-        }
-        .sub-nav-item:hover {
-          transform: translateX(10px);
-        }
-        .sub-nav-item:hover .label {
-          color: #fff;
-          text-shadow: 
-            0 0 10px #fff,
-            0 0 20px ${section.editorial.accentColor || 'var(--neon-pink)'},
-            0 0 40px ${section.editorial.accentColor || 'var(--neon-pink)'};
-        }
-        .sub-nav-item:hover .index {
-          opacity: 1;
-          color: ${section.editorial.accentColor || 'var(--neon-pink)'};
-          text-shadow: 0 0 10px ${section.editorial.accentColor || 'var(--neon-pink)'};
-        }
-        .index {
-          font-family: var(--font-main);
-          font-size: 0.7rem;
-          font-weight: 800;
-          opacity: 0.3;
-          transition: all 0.4s ease;
-        }
-        .label {
-          transition: all 0.4s ease;
-          letter-spacing: 0.05em;
-          color: rgba(255, 255, 255, 0.7);
-        }
-        .arrow {
-          margin-left: 10px;
-          opacity: 0;
-          color: ${section.editorial.accentColor || 'var(--neon-pink)'};
-          transition: all 0.4s ease;
-          transform: translateX(-10px);
-        }
-        .sub-nav-item:hover .arrow {
-          opacity: 1;
-          transform: translateX(0);
-          text-shadow: 0 0 10px ${section.editorial.accentColor || 'var(--neon-pink)'};
-        }
-      `}</style>
-    </motion.div>
+    <>
+      <JsonLd data={buildSectionJsonLd(section)} />
+      <SectionPageClient section={section} />
+    </>
   );
 }

@@ -24,37 +24,27 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       hasStartedRef.current = true;
       setIsPlaying(true);
     } catch {
-      // Browser blocked autoplay — will retry on next interaction
+      // Browser blocked autoplay — user can start via toggle button
     }
   }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    // Attempt immediate autoplay (works if browser allows it)
-    attemptPlay();
-
-    // If autoplay was blocked, listen for ANY user interaction to start playback
-    const handleInteraction = () => {
+    // Only start ambient music on deliberate user interaction (click/tap),
+    // never on passive scroll/mousemove or initial crawl, and clean up immediately.
+    const handleFirstInteraction = () => {
       if (!hasStartedRef.current) {
         attemptPlay();
       }
+      document.removeEventListener('click', handleFirstInteraction, { capture: true });
+      document.removeEventListener('touchstart', handleFirstInteraction, { capture: true });
     };
 
-    // Listen on capture phase so we catch the very first interaction
-    document.addEventListener('click', handleInteraction, { capture: true, once: false });
-    document.addEventListener('keydown', handleInteraction, { capture: true, once: false });
-    document.addEventListener('touchstart', handleInteraction, { capture: true, once: false });
-    document.addEventListener('scroll', handleInteraction, { capture: true, once: false });
-    document.addEventListener('mousemove', handleInteraction, { capture: true, once: false });
+    document.addEventListener('click', handleFirstInteraction, { capture: true });
+    document.addEventListener('touchstart', handleFirstInteraction, { capture: true });
 
     return () => {
-      document.removeEventListener('click', handleInteraction, { capture: true });
-      document.removeEventListener('keydown', handleInteraction, { capture: true });
-      document.removeEventListener('touchstart', handleInteraction, { capture: true });
-      document.removeEventListener('scroll', handleInteraction, { capture: true });
-      document.removeEventListener('mousemove', handleInteraction, { capture: true });
+      document.removeEventListener('click', handleFirstInteraction, { capture: true });
+      document.removeEventListener('touchstart', handleFirstInteraction, { capture: true });
     };
   }, [attemptPlay]);
 
@@ -66,23 +56,20 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audio.pause();
       setIsPlaying(false);
     } else {
-      audio.play()
+      audio.volume = 0.3;
+      audio
+        .play()
         .then(() => {
           hasStartedRef.current = true;
           setIsPlaying(true);
         })
-        .catch(console.error);
+        .catch(() => {});
     }
   }, [isPlaying]);
 
   return (
     <AudioCtx.Provider value={{ isPlaying, togglePlay }}>
-      <audio 
-        ref={audioRef} 
-        src="/frozen-in-time.mp3" 
-        loop 
-        preload="auto"
-      />
+      <audio ref={audioRef} src="/frozen-in-time.mp3" loop preload="none" />
       {children}
     </AudioCtx.Provider>
   );

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { NAV_SECTIONS, IDENTITY, FOOTER_LINKS } from '@/lib/constants';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -11,7 +11,6 @@ import BackgroundMusic from './BackgroundMusic';
 
 export default function MainNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const isHome = pathname === '/';
   const { 
     hoveredSection, 
@@ -41,10 +40,11 @@ export default function MainNav() {
     if (isHome) setHoveredSection(null);
   };
 
-  const handleClick = (id: string, href: string) => {
-    if (isMenuOpen) setIsMenuOpen(false); // Close menu on click
-    
+  const handleSectionClick = (e: React.MouseEvent, id: string) => {
+    if (isMenuOpen) setIsMenuOpen(false);
+
     if (isHome) {
+      e.preventDefault();
       if (selectedSection === id) {
         setSelectedSection(null);
         setIsFocused(false);
@@ -52,8 +52,6 @@ export default function MainNav() {
         setSelectedSection(id);
         setIsFocused(true);
       }
-    } else {
-      router.push(href);
     }
   };
 
@@ -106,13 +104,17 @@ export default function MainNav() {
                 }}
               >
                 <div className="brand-content" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <img 
-                    src="/assets/logo-white.png" 
-                    alt="Wei In Sight Logo" 
+                  <Image
+                    src="/assets/logo-white.png"
+                    alt="Wei In Sight Logo"
+                    width={48}
+                    height={48}
+                    priority
+                    className="brand-logo"
                     style={{ width: '48px', height: '48px', objectFit: 'contain', flexShrink: 0 }}
                   />
                   <div className="brand-text">
-                    <h1 className="wordmark" style={{ margin: 0 }}>{IDENTITY.wordmark}</h1>
+                    <span className="wordmark" style={{ margin: 0 }}>{IDENTITY.wordmark}</span>
                     <span className="subtitle">{IDENTITY.subtitle}</span>
                   </div>
                 </div>
@@ -133,25 +135,18 @@ export default function MainNav() {
                       onMouseEnter={() => handleMouseEnter(section.id)}
                       onMouseLeave={handleMouseLeave}
                     >
-                      <div 
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={isPersistentlyActive || isHomeSelected}
-                        aria-label={`View ${section.label} section: ${section.poeticLabel}`}
-                        onClick={() => handleClick(section.id, section.href)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleClick(section.id, section.href);
-                          }
-                        }}
+                      <Link
+                        href={section.href}
+                        aria-current={isPersistentlyActive ? 'page' : undefined}
+                        aria-label={`${section.label} — ${section.poeticLabel}`}
+                        onClick={(e) => handleSectionClick(e, section.id)}
                         className={`nav-link-wrapper ${isPersistentlyActive || isHomeSelected ? 'active' : ''} ${isHovered ? 'hovered' : ''}`}
                       >
                         <div className="nav-link-main">
                           <span className="poetic-label">{section.label}</span>
                           <span className="practical-label">— {section.poeticLabel}</span>
                         </div>
-                      </div>
+                      </Link>
                       
                       {/* Subsection visibility */}
                       {(isPersistentlyActive && !isHome) && (
@@ -197,7 +192,7 @@ export default function MainNav() {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
                 </a>
                 <a 
-                  href="https://www.tiktok.com/@weiinsight?_r=1&_t=ZP-95gL2kgWQmt" 
+                  href="https://www.tiktok.com/@weiinsight" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="social-icon-link"
@@ -295,9 +290,11 @@ export default function MainNav() {
         }
         
         .wordmark {
+          display: block;
           font-family: var(--font-poetic);
           font-size: 1.25rem;
           font-weight: 400;
+          text-transform: uppercase;
           letter-spacing: 0.15em;
           color: var(--white);
           text-shadow: 0 0 15px rgba(255, 255, 255, 0.3);

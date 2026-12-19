@@ -301,7 +301,6 @@ function SceneLoader() {
 }
 
 export default function BodyScene() {
-  console.log("BodyScene is rendering!");
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);

@@ -23,7 +23,11 @@ export default function SectionHero({ section, compact = false }: SectionHeroPro
           <span className="accent-line" style={{ backgroundColor: editorial.accentColor }} />
           <span className="text-xs uppercase tracking-widest opacity-50">{label}</span>
         </div>
-        <h1 className="text-display hero-title">{label}</h1>
+        {compact ? (
+          <p className="text-display hero-title">{label}</p>
+        ) : (
+          <h1 className="text-display hero-title">{label}</h1>
+        )}
         <p className="text-large hero-subtitle text-neon" style={{ textShadow: `0 0 10px ${editorial.accentColor}66` }}>
           {poeticLabel}
         </p>
@@ -53,6 +57,9 @@ export default function SectionHero({ section, compact = false }: SectionHeroPro
         .hero-title {
           margin-bottom: var(--spacing-xs);
           line-height: 0.9;
+          font-weight: 300;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
         }
         .hero-subtitle {
           font-family: var(--font-poetic);

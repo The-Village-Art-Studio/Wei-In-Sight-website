@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { track } from '@vercel/analytics';
 
 interface PulseFormProps {
   formType: 'contact' | 'commission';
@@ -45,6 +46,10 @@ export default function PulseForm({ formType }: PulseFormProps) {
 
       if (response.ok) {
         setStatus('success');
+        track('inquiry_submitted', {
+          formType,
+          focus: formType === 'commission' ? formData.project_type : formData.subject,
+        });
       } else {
         setStatus('error');
         setErrorMessage(result.error || 'Something went wrong. Please try again.');

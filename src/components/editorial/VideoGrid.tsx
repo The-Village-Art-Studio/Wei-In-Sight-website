@@ -69,6 +69,7 @@ export default function VideoGrid({ items, columns = 3 }: VideoGridProps) {
               <iframe 
                 src={getEmbedUrl(item.url)} 
                 title={item.title || `Video item ${index}`} 
+                loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                 allowFullScreen
                 className="grid-video"
