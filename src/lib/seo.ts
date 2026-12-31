@@ -2,7 +2,7 @@ import { NAV_SECTIONS, Section } from '@/lib/constants';
 import { Album, DeepContent, ExhibitionItem, GalleryItem } from '@/lib/mockContent';
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://weiinsight.com'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.weiinsight.com'
 ).replace(/\/+$/, '');
 
 export const ARTIST = {

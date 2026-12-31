@@ -1,7 +1,7 @@
 /* TEAM */
 Artist: Jacky Ho (Wei In Sight / Wei Ho)
 Role: Multidisciplinary Artist, Maker, Educator, Author
-Site: https://weiinsight.com
+Site: https://www.weiinsight.com
 Instagram: https://www.instagram.com/weiinsight/
 TikTok: https://www.tiktok.com/@weiinsight
 Spotify: https://open.spotify.com/artist/4DebGnDY4FnrE3cy6PrWWK
@@ -16,11 +16,11 @@ Components: Next.js, React, Three.js, Framer Motion, Supabase
 Fonts: Inter, Outfit (Google Fonts)
 
 /* DISCOVERY */
-Sitemap: https://weiinsight.com/sitemap.xml
-LLMs Context: https://weiinsight.com/llms.txt
-LLMs Dossier: https://weiinsight.com/llms-full.txt
-RSS Feed: https://weiinsight.com/feed.xml
-JSON Catalog: https://weiinsight.com/catalog.json
+Sitemap: https://www.weiinsight.com/sitemap.xml
+LLMs Context: https://www.weiinsight.com/llms.txt
+LLMs Dossier: https://www.weiinsight.com/llms-full.txt
+RSS Feed: https://www.weiinsight.com/feed.xml
+JSON Catalog: https://www.weiinsight.com/catalog.json
 
 /* THANKS */
 Inspiration: The human body as a map of creative expression.

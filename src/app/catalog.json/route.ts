@@ -8,7 +8,7 @@ export async function GET() {
   const catalog = await getFullCatalog();
 
   const payload = {
-    schema: 'https://weiinsight.com/catalog.json',
+    schema: `${SITE_URL}/catalog.json`,
     updatedAt: catalog.latestUpdatedAt,
     artist: {
       name: ARTIST.name,
